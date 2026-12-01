@@ -1867,6 +1867,14 @@ function renderKhatmaTab(){
    JS SECTION 14 · PUSH NOTIFICATIONS
    ════════════════════════════════════════════════════════════════════ */
 /* ══ NOTIFICATIONS ══════════════════════════════════════════════ */
+/* Show a notification via the service worker (required on iPhone home-screen apps and Android);
+   fall back to the page Notification API on desktop browsers without a worker. */
+function notify(title,opts){
+  const viaPage=()=>{ try{ new Notification(title,opts); }catch(e){} };
+  if('serviceWorker'in navigator){
+    navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,{icon:'icons/icon-192.png',...opts}):viaPage()).catch(viaPage);
+  }else viaPage();
+}
 function checkNotifications(){
   if(!('Notification'in window)||Notification.permission!=='granted')return;
   if(!state.notifEnabled)return;
@@ -1877,7 +1885,7 @@ function checkNotifications(){
     const notified=r.notifiedAt&&new Date(r.notifiedAt)>new Date(r.lastReviewed);
     if(now>=due&&!notified){
       const s=SURAHS.find(x=>x.id===id);
-      new Notification('📖 مراجعة مستحقة · حافظ',{body:`حان وقت مراجعة سورة ${s.ar} (كل ${surahDays(id)} أيام)`,tag:'hafiz-'+id});
+      notify('📖 مراجعة مستحقة · حافظ',{body:`حان وقت مراجعة سورة ${s.ar} (كل ${surahDays(id)} أيام)`,tag:'hafiz-'+id});
       state.reviews[id]={...r,notifiedAt:new Date().toISOString()}; changed=true;
     }
   });
